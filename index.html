@@ -165,9 +165,10 @@ echarts.init(document.getElementById('c1')).setOption({
 });
 
 // 2 月度金额趋势 + 最新年同比
+const yoyGapHtml = value => value==null?'':`<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(148,163,184,.25);color:${value>=0?'#f87171':'#4ade80'}">同比差距：<b>${value>0?'+':''}${value}%</b></div>`;
 echarts.init(document.getElementById('c2')).setOption({
   backgroundColor:'transparent',grid:{left:66,right:58,top:44,bottom:34},
-  tooltip:{trigger:'axis',...tooltipBase,formatter:p=>p.map(x=>`${x.marker}${x.seriesName}：${x.seriesName.includes('同比')?(x.value==null?'—':x.value+'%'):fmtMoney(x.value)}`).join('<br>')},
+  tooltip:{trigger:'axis',...tooltipBase,formatter:p=>{const i=p[0].dataIndex;return p.filter(x=>!x.seriesName.includes('同比')).map(x=>`${x.marker}${x.seriesName}：${fmtMoney(x.value)}`).join('<br>')+yoyGapHtml(D.yoy_month[i]);}},
   legend:{top:6,textStyle:{color:'#b7cadd',fontSize:11},icon:'roundRect',itemWidth:12,itemHeight:8},
   xAxis:{type:'category',data:monthX,...axisStyle},
   yAxis:[
@@ -185,13 +186,15 @@ echarts.init(document.getElementById('c2')).setOption({
 
 // 2.1 年度累计金额对比
 const cumulativeAmount = series => { let total=0; return series.map(v=>{ if(v==null)return null; total+=Number(v); return Math.round(total*100)/100; }); };
+const cumulativeSeries = D.amt_series.map(cumulativeAmount);
+const cumulativeYoy = cumulativeSeries.length<2?D.months.map(()=>null):cumulativeSeries.at(-1).map((v,i)=>{const base=cumulativeSeries.at(-2)[i];return v!=null&&base?Math.round((v-base)/base*1000)/10:null;});
 echarts.init(document.getElementById('c7')).setOption({
   backgroundColor:'transparent',grid:{left:70,right:28,top:44,bottom:34},
-  tooltip:{trigger:'axis',...tooltipBase,valueFormatter:v=>v==null?'—':fmtMoney(v)},
+  tooltip:{trigger:'axis',...tooltipBase,formatter:p=>{const i=p[0].dataIndex;return p.map(x=>`${x.marker}${x.seriesName}：${fmtMoney(x.value)}`).join('<br>')+yoyGapHtml(cumulativeYoy[i]);}},
   legend:{top:6,textStyle:{color:'#b7cadd',fontSize:11},icon:'roundRect',itemWidth:12,itemHeight:8},
   xAxis:{type:'category',data:monthX,boundaryGap:false,...axisStyle},
   yAxis:{type:'value',name:'累计金额',nameTextStyle:{color:'#8fa8c0'},...axisStyle,axisLabel:{color:'#9db4cb',fontSize:11,formatter:v=>fmtY(v)}},
-  series:D.years.map((y,i)=>({name:y+'年累计',type:'line',data:cumulativeAmount(D.amt_series[i]),smooth:true,symbol:'circle',symbolSize:5,
+  series:D.years.map((y,i)=>({name:y+'年累计',type:'line',data:cumulativeSeries[i],smooth:true,symbol:'circle',symbolSize:5,
     lineStyle:{width:2.4,color:colors[i%colors.length]},itemStyle:{color:colors[i%colors.length]},
     areaStyle:i===D.years.length-1?{opacity:.10,color:colors[i%colors.length]}:null}))
 });

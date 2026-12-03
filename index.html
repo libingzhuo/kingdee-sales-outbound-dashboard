@@ -44,6 +44,7 @@ footer{color:#8aa2ba;font-size:12.5px;margin-top:24px;line-height:1.8}
   <div class="grid">
     <div class="panel full"><h3>年度价税合计 <span style="font-size:11px;color:#93aac4">（柱=金额，线=同比%）</span></h3><div class="hint">已审核单据，价税合计口径；金额空白不计入</div><div id="c1" class="chart"></div></div>
     <div class="panel full"><h3>月度价税合计趋势 <span style="font-size:11px;color:#93aac4">（线=各年金额，柱=最新年同比%）</span></h3><div class="hint" id="h2"></div><div id="c2" class="chart"></div></div>
+    <div class="panel full"><h3>年度累计金额对比</h3><div class="hint">各年份从1月起逐月累计；历史年份显示完整年度，最新年份显示截至最新完整月份</div><div id="c7" class="chart"></div></div>
     <div class="panel"><h3>常温 vs 冻品（年度金额）</h3><div class="hint">堆叠柱，单位：元</div><div id="c3" class="chart"></div></div>
     <div class="panel"><h3>类别金额占比（累计）</h3><div class="hint">占全部价税合计</div><div id="c4" class="chart"></div></div>
     <div class="panel"><h3>月度实发数量趋势（仅“箱”）</h3><div class="hint">包/盒等零散单位不计入本图</div><div id="c5" class="chart"></div></div>
@@ -180,6 +181,19 @@ echarts.init(document.getElementById('c2')).setOption({
       label:{show:true,position:'top',color:'#cfe0f2',fontSize:10,formatter:p=>p.value==null?'':(p.value>0?'+':'')+p.value+'%'},
       itemStyle:{borderRadius:[4,4,0,0],color:p=>p.value==null?'transparent':(p.value>=0?'rgba(248,113,113,.55)':'rgba(74,222,128,.55)')}}
   ]
+});
+
+// 2.1 年度累计金额对比
+const cumulativeAmount = series => { let total=0; return series.map(v=>{ if(v==null)return null; total+=Number(v); return Math.round(total*100)/100; }); };
+echarts.init(document.getElementById('c7')).setOption({
+  backgroundColor:'transparent',grid:{left:70,right:28,top:44,bottom:34},
+  tooltip:{trigger:'axis',...tooltipBase,valueFormatter:v=>v==null?'—':fmtMoney(v)},
+  legend:{top:6,textStyle:{color:'#b7cadd',fontSize:11},icon:'roundRect',itemWidth:12,itemHeight:8},
+  xAxis:{type:'category',data:monthX,boundaryGap:false,...axisStyle},
+  yAxis:{type:'value',name:'累计金额',nameTextStyle:{color:'#8fa8c0'},...axisStyle,axisLabel:{color:'#9db4cb',fontSize:11,formatter:v=>fmtY(v)}},
+  series:D.years.map((y,i)=>({name:y+'年累计',type:'line',data:cumulativeAmount(D.amt_series[i]),smooth:true,symbol:'circle',symbolSize:5,
+    lineStyle:{width:2.4,color:colors[i%colors.length]},itemStyle:{color:colors[i%colors.length]},
+    areaStyle:i===D.years.length-1?{opacity:.10,color:colors[i%colors.length]}:null}))
 });
 
 // 3 常温 vs 冻品 堆叠
